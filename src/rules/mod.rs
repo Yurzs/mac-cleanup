@@ -69,6 +69,12 @@ pub enum RuleKind {
         /// this is a real project artifact (e.g., "package.json", "Cargo.toml").
         /// If multiple are provided, ANY match confirms.
         confirm_sibling: Option<Vec<String>>,
+        /// If set, only report this directory when its most recently modified
+        /// direct child directory is older than this many days. Uses a single
+        /// stat per child (not a recursive walk) so it stays fast even for large
+        /// trees. Useful for containers like `.claude/worktrees/` — skip the
+        /// whole bundle if any session was active within the last N days.
+        older_than_days: Option<u64>,
     },
     /// Scan a parent directory for child entries whose names follow a
     /// `<family><version>` pattern (alphabetic prefix followed by a

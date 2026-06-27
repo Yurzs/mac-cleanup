@@ -9,6 +9,7 @@ pub fn rules() -> Vec<Rule> {
             kind: RuleKind::ProjectScan {
                 target_names: vec!["node_modules".into()],
                 confirm_sibling: Some(vec!["package.json".into()]),
+                older_than_days: None,
             },
             risk: Risk::Safe,
             description: "Node.js dependencies. Restored with 'npm install' or 'yarn install'."
@@ -23,6 +24,7 @@ pub fn rules() -> Vec<Rule> {
             kind: RuleKind::ProjectScan {
                 target_names: vec!["target".into()],
                 confirm_sibling: Some(vec!["Cargo.toml".into()]),
+                older_than_days: None,
             },
             risk: Risk::Safe,
             description: "Rust build artifacts. Restored with 'cargo build'.".into(),
@@ -41,6 +43,7 @@ pub fn rules() -> Vec<Rule> {
                     "setup.cfg".into(),
                     "requirements.txt".into(),
                 ]),
+                older_than_days: None,
             },
             risk: Risk::Safe,
             description: "Python virtual environment. Recreate with 'python -m venv' or 'uv venv'."
@@ -55,6 +58,7 @@ pub fn rules() -> Vec<Rule> {
             kind: RuleKind::ProjectScan {
                 target_names: vec!["__pycache__".into()],
                 confirm_sibling: None,
+                older_than_days: None,
             },
             risk: Risk::Safe,
             description: "Python bytecode cache. Automatically regenerated.".into(),
@@ -68,6 +72,7 @@ pub fn rules() -> Vec<Rule> {
             kind: RuleKind::ProjectScan {
                 target_names: vec![".tox".into()],
                 confirm_sibling: Some(vec!["tox.ini".into(), "setup.cfg".into()]),
+                older_than_days: None,
             },
             risk: Risk::Safe,
             description: "tox test environments. Recreated with 'tox'.".into(),
@@ -81,6 +86,7 @@ pub fn rules() -> Vec<Rule> {
             kind: RuleKind::ProjectScan {
                 target_names: vec![".egg-info".into()],
                 confirm_sibling: Some(vec!["setup.py".into(), "pyproject.toml".into()]),
+                older_than_days: None,
             },
             risk: Risk::Safe,
             description: "Python egg metadata. Regenerated on install.".into(),
@@ -94,6 +100,7 @@ pub fn rules() -> Vec<Rule> {
             kind: RuleKind::ProjectScan {
                 target_names: vec!["build".into()],
                 confirm_sibling: Some(vec!["build.gradle".into(), "build.gradle.kts".into()]),
+                older_than_days: None,
             },
             risk: Risk::Safe,
             description: "Gradle build output. Restored with 'gradle build'.".into(),
@@ -107,6 +114,7 @@ pub fn rules() -> Vec<Rule> {
             kind: RuleKind::ProjectScan {
                 target_names: vec!["target".into()],
                 confirm_sibling: Some(vec!["pom.xml".into()]),
+                older_than_days: None,
             },
             risk: Risk::Safe,
             description: "Maven build output. Restored with 'mvn package'.".into(),
@@ -120,6 +128,7 @@ pub fn rules() -> Vec<Rule> {
             kind: RuleKind::ProjectScan {
                 target_names: vec![".bundle".into()],
                 confirm_sibling: Some(vec!["Gemfile".into()]),
+                older_than_days: None,
             },
             risk: Risk::Safe,
             description: "Ruby Bundler cache. Restored with 'bundle install'.".into(),
@@ -137,6 +146,7 @@ pub fn rules() -> Vec<Rule> {
                     "cmake-build-release".into(),
                 ],
                 confirm_sibling: Some(vec!["CMakeLists.txt".into()]),
+                older_than_days: None,
             },
             risk: Risk::Safe,
             description: "C/C++ CMake build directory. Restored with 'cmake --build'.".into(),

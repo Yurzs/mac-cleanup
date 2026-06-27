@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 use std::path::Path;
 use std::sync::mpsc;
+use std::time::{Duration, SystemTime};
 
 use jwalk::WalkDirGeneric;
 
@@ -16,6 +17,7 @@ struct ScanTarget {
     category: crate::rules::Category,
     risk: crate::rules::Risk,
     confirm_siblings: Option<Vec<String>>,
+    older_than_days: Option<u64>,
     suffix_match: bool,
     clean_command: Option<Vec<String>>,
 }
@@ -31,11 +33,12 @@ pub fn scan(rules: &[&Rule], root: &Path, tx: &mpsc::Sender<ScanEvent>) -> Vec<J
     let mut target_dir_names: HashSet<String> = HashSet::new();
 
     for rule in rules {
-        let (target_names, confirm_sibling) = match &rule.kind {
+        let (target_names, confirm_sibling, older_than_days) = match &rule.kind {
             RuleKind::ProjectScan {
                 target_names,
                 confirm_sibling,
-            } => (target_names, confirm_sibling),
+                older_than_days,
+            } => (target_names, confirm_sibling, older_than_days),
             _ => continue,
         };
 
@@ -48,6 +51,7 @@ pub fn scan(rules: &[&Rule], root: &Path, tx: &mpsc::Sender<ScanEvent>) -> Vec<J
                 category: rule.category,
                 risk: rule.risk,
                 confirm_siblings: confirm_sibling.clone(),
+                older_than_days: *older_than_days,
                 suffix_match: name.starts_with('.')
                     && name != ".venv"
                     && name != ".tox"
@@ -142,7 +146,9 @@ pub fn scan(rules: &[&Rule], root: &Path, tx: &mpsc::Sender<ScanEvent>) -> Vec<J
         // Check exact name matches.
         if let Some(targets) = exact_targets.get(file_name.as_ref()) {
             for target in targets {
-                if check_sibling(&entry_path, &target.confirm_siblings) {
+                if check_sibling(&entry_path, &target.confirm_siblings)
+                    && !has_recent_child(&entry_path, target.older_than_days)
+                {
                     let size = dir_size(&entry_path);
                     if size > 0 {
                         items.push(JunkItem {
@@ -168,6 +174,7 @@ pub fn scan(rules: &[&Rule], root: &Path, tx: &mpsc::Sender<ScanEvent>) -> Vec<J
         for (suffix, target) in &suffix_targets {
             if file_name.ends_with(suffix.as_str())
                 && check_sibling(&entry_path, &target.confirm_siblings)
+                && !has_recent_child(&entry_path, target.older_than_days)
             {
                 let size = dir_size(&entry_path);
                 if size > 0 {
@@ -199,4 +206,24 @@ fn check_sibling(path: &Path, siblings: &Option<Vec<String>>) -> bool {
         return false;
     };
     siblings.iter().any(|s| parent.join(s).exists())
+}
+
+/// Returns true if `older_than_days` is set AND any DIRECT child directory of
+/// `path` was modified within that many days. Uses a single stat call per child
+/// (no recursive walk), so it stays fast even for large session trees.
+///
+/// The logic: skip the whole directory if any child was recently touched.
+fn has_recent_child(path: &Path, older_than_days: Option<u64>) -> bool {
+    let Some(days) = older_than_days else {
+        return false;
+    };
+    let threshold = SystemTime::now() - Duration::from_secs(days * 86400);
+    let Ok(read_dir) = std::fs::read_dir(path) else {
+        return false;
+    };
+    read_dir
+        .filter_map(|e| e.ok())
+        .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
+        .filter_map(|e| e.metadata().ok()?.modified().ok())
+        .any(|mtime| mtime > threshold)
 }
