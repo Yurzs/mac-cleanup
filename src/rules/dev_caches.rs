@@ -379,5 +379,49 @@ pub fn rules() -> Vec<Rule> {
             clean_command: Some(vec!["brew".into(), "cleanup".into(), "--prune=all".into()]),
             profile_id: None,
         },
+        Rule {
+            id: "claude-telemetry".into(),
+            name: "Claude Code telemetry".into(),
+            category: Category::DevCache,
+            kind: RuleKind::KnownPath {
+                paths: vec!["~/.claude/telemetry".into()],
+            },
+            risk: Risk::Safe,
+            description: "Claude Code telemetry and analytics data. Regenerated automatically.".into(),
+            clean_command: None,
+            profile_id: None,
+        },
+        Rule {
+            id: "claude-cache".into(),
+            name: "Claude Code cache".into(),
+            category: Category::DevCache,
+            kind: RuleKind::KnownPath {
+                paths: vec!["~/.claude/cache".into()],
+            },
+            risk: Risk::Safe,
+            description: "Claude Code session and response cache. Regenerated as needed.".into(),
+            clean_command: None,
+            profile_id: None,
+        },
+        Rule {
+            id: "claude-worktrees".into(),
+            name: "Claude Code worktrees".into(),
+            category: Category::DevCache,
+            kind: RuleKind::ProjectScan {
+                target_names: vec!["worktrees".into()],
+                confirm_sibling: Some(vec![
+                    "settings.json".into(),
+                    "settings.local.json".into(),
+                ]),
+                older_than_days: Some(1),
+            },
+            risk: Risk::Caution,
+            description: "Claude Code agent session worktrees in project .claude/worktrees/ \
+                directories. Safe to remove when no Claude sessions are active. \
+                Run 'git worktree prune' in affected repos afterwards to clean up stale git metadata."
+                .into(),
+            clean_command: None,
+            profile_id: None,
+        },
     ]
 }
